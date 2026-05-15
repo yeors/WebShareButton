@@ -1,0 +1,227 @@
+<!DOCTYPE html> <!-- Declara el estándar HTML5 -->
+<html lang="es"> <!-- Idioma del documento: español -->
+<head> <!-- Metadatos del documento; no se renderizan en pantalla -->
+
+  <meta charset="UTF-8" /> <!-- Permite acentos, ñ y caracteres especiales -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Adapta el diseño al ancho real del móvil sin zoom automático -->
+  <title>Botón Compartir</title> <!-- Texto de la pestaña del navegador -->
+
+  <style> <!-- Abre el bloque de estilos CSS -->
+
+    /* ── RESET GENERAL ──────────────────────────────────────────────── */
+    * {
+      margin: 0;               /* Elimina márgenes exteriores predeterminados del navegador */
+      padding: 0;              /* Elimina rellenos interiores predeterminados del navegador */
+      box-sizing: border-box;  /* El padding y el borde se cuentan dentro del ancho/alto declarado */
+    }
+
+    /* ── CUERPO DE LA PÁGINA ────────────────────────────────────────── */
+    body {
+      display: flex;            /* Activa Flexbox para alinear el contenido fácilmente */
+      justify-content: center;  /* Centra el botón horizontalmente */
+      align-items: center;      /* Centra el botón verticalmente */
+      min-height: 100vh;        /* La página ocupa al menos el 100% del alto de la pantalla */
+      background: transparent;  /* Fondo transparente → se integra visualmente en Google Sites */
+      font-family: sans-serif;  /* Fuente genérica de respaldo */
+    }
+
+    /* ── BOTÓN COMPARTIR ────────────────────────────────────────────── */
+    .share-btn {
+      display: inline-flex;              /* Flexbox en línea: alinea el icono dentro del botón */
+      align-items: center;               /* Centra el icono verticalmente dentro del botón */
+      background: none;                  /* Sin fondo de color; solo se ve el icono */
+      border: none;                      /* Sin borde alrededor del botón */
+      cursor: pointer;                   /* Cambia el cursor a "mano" al pasar sobre el botón (escritorio) */
+      padding: 0;                        /* Sin relleno; el botón mide exactamente lo que mide el icono */
+      outline: none;                     /* Oculta el contorno de enfoque que Chrome añade por defecto */
+
+      /* Área mínima táctil de 48×48 px recomendada por Google para móviles Android */
+      min-width: 48px;
+      min-height: 48px;
+
+      /* Anima suavemente el cambio de tamaño (transform) y brillo (filter) en 0.15 s */
+      transition: transform 0.15s ease, filter 0.15s ease;
+
+      /* Elimina el destello azul/gris que Android muestra al tocar un elemento */
+      -webkit-tap-highlight-color: transparent;
+
+      /* Evita que una pulsación larga active el menú contextual del navegador sobre el icono */
+      -webkit-touch-callout: none;
+
+      /* Desactiva la selección de texto o imagen al hacer tap largo (Android Chrome) */
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Estado hover: cuando el cursor pasa por encima (útil en escritorio / Chrome DevTools) */
+    .share-btn:hover {
+      transform: scale(1.08);   /* Agranda el icono un 8% */
+      filter: brightness(1.15); /* Aumenta el brillo un 15% */
+    }
+
+    /* Estado active: mientras el dedo/cursor mantiene pulsado el botón */
+    .share-btn:active {
+      transform: scale(0.93);   /* Reduce el icono un 7% → efecto visual de "clic físico" */
+    }
+
+    /* ── ICONO DENTRO DEL BOTÓN ─────────────────────────────────────── */
+    .share-btn img {
+      width: 48px;       /* Ancho fijo del icono en píxeles */
+      height: 48px;      /* Alto fijo del icono en píxeles */
+      display: block;    /* Elimina el espacio extra que los navegadores añaden debajo de imágenes inline */
+
+      /* Impide que el usuario arrastre la imagen con el dedo (Android Chrome) */
+      -webkit-user-drag: none;
+      user-drag: none;
+
+      /* Desactiva la selección de imagen al hacer tap largo en Android */
+      pointer-events: none;
+    }
+
+    /* ── TOAST (NOTIFICACIÓN FLOTANTE) ──────────────────────────────── */
+    /* Aparece brevemente en pantalla cuando el enlace se copia al portapapeles  */
+    .toast {
+      position: fixed;    /* Fijo respecto a la ventana del navegador, no al flujo del documento */
+      bottom: 24px;       /* 24 px desde el borde inferior de la pantalla */
+      left: 50%;          /* Punto de inicio en el centro horizontal */
+
+      /* Centra el toast horizontalmente y lo empieza 80 px debajo (fuera de vista) */
+      transform: translateX(-50%) translateY(80px);
+
+      background: #323232; /* Gris oscuro, similar al Material Design Toast de Android */
+      color: #fff;         /* Texto blanco para contraste */
+      padding: 10px 20px;  /* Relleno: 10 px arriba/abajo, 20 px izquierda/derecha */
+      border-radius: 999px;/* Bordes totalmente redondeados → forma de píldora */
+      font-size: 14px;     /* Tamaño de fuente legible en pantallas pequeñas */
+      white-space: nowrap; /* El texto no se parte en varias líneas */
+      opacity: 0;          /* Invisible por defecto */
+
+      /* Anima la opacidad y la posición vertical durante 0.3 s con curva suave */
+      transition: opacity 0.3s ease, transform 0.3s ease;
+
+      pointer-events: none; /* El toast no captura toques del usuario */
+      z-index: 9999;        /* Se muestra por encima de todos los demás elementos */
+    }
+
+    /* Estado visible del toast: se activa agregando la clase "show" desde JavaScript */
+    .toast.show {
+      opacity: 1;                          /* Lo hace completamente visible */
+      transform: translateX(-50%) translateY(0); /* Sube a su posición final centrada */
+    }
+
+  </style> <!-- Cierra el bloque CSS -->
+</head>
+
+<body> <!-- Contenido visible de la página -->
+
+  <!--
+    BOTÓN DE COMPARTIR
+    ──────────────────
+    · class="share-btn"  → aplica los estilos CSS definidos arriba
+    · id="shareBtn"      → identificador único para que JS pueda referenciarlo
+    · aria-label         → descripción para lectores de pantalla (accesibilidad)
+  -->
+  <button class="share-btn" id="shareBtn" aria-label="Compartir tarjeta de presentación">
+
+    <!--
+      ICONO DEL BOTÓN
+      · src → URL pública de la imagen alojada en imgbb
+      · alt → texto alternativo si la imagen no carga (accesibilidad)
+    -->
+    <img src="https://i.ibb.co/kgT1T4JW/Share-Web-Icon.png" alt="Compartir" />
+
+  </button>
+
+  <!--
+    TOAST DE CONFIRMACIÓN
+    ─────────────────────
+    Burbuja que aparece cuando el enlace se copia al portapapeles.
+    Está oculta por defecto; JS le añade la clase "show" para mostrarla.
+  -->
+  <div class="toast" id="toast">¡Enlace copiado al portapapeles!</div>
+
+  <script> <!-- Abre el bloque de JavaScript -->
+
+    /* ── DATOS A COMPARTIR ──────────────────────────────────────────── */
+    const shareUrl   = 'https://www.jorgehglez.com/tarjetadepresentacion'; // URL que se va a compartir
+    const shareTitle = 'Tarjeta de Presentación';                          // Título visible en el diálogo nativo de Android
+    const shareText  = 'Te comparto mi tarjeta de presentación digital.';  // Texto descriptivo que acompaña al enlace
+
+    /* ── REFERENCIAS A ELEMENTOS HTML ──────────────────────────────── */
+    const btn   = document.getElementById('shareBtn'); // Captura el botón para escuchar eventos
+    const toast = document.getElementById('toast');    // Captura el toast para mostrarlo/ocultarlo
+
+    /* ── FUNCIÓN: MOSTRAR TOAST ─────────────────────────────────────── */
+    function showToast(msg) {
+      toast.textContent = msg;           // Escribe el mensaje dentro del toast
+      toast.classList.add('show');       // Añade "show" → el toast sube y se vuelve visible con animación CSS
+      setTimeout(() => {
+        toast.classList.remove('show'); // Tras 2800 ms quita "show" → el toast baja y desaparece
+      }, 2800);
+    }
+
+    /* ── EVENTO: CLIC / TAP EN EL BOTÓN ────────────────────────────── */
+    btn.addEventListener('click', async () => {
+    // "async" permite usar "await" dentro para esperar respuestas asíncronas
+
+      /* ══════════════════════════════════════════════════════════════
+         OPCIÓN 1 — Web Share API nativa  (Android Chrome ✅ prioritario)
+         ──────────────────────────────────────────────────────────────
+         Chrome en Android soporta navigator.share desde la versión 61.
+         Abre el selector nativo del sistema: WhatsApp, Gmail, SMS, etc.
+         El iframe de Google Sites debe tener allow="web-share" (lo añade
+         automáticamente al usar el widget "Insertar código").
+      ══════════════════════════════════════════════════════════════ */
+      if (navigator.share) { // Verifica que el navegador soporte la Web Share API
+
+        try {
+          await navigator.share({  // Llama a la API y espera la acción del usuario
+            title: shareTitle,     // Título del contenido (aparece en el selector de apps)
+            text:  shareText,      // Texto descriptivo que se incluye al compartir
+            url:   shareUrl,       // Enlace que se va a compartir
+          });
+          return;
+          // Si el usuario compartió con éxito, salimos aquí.
+          // Android gestiona el feedback visual → no necesitamos toast.
+
+        } catch (err) { // Captura errores de la API
+          if (err.name === 'AbortError') return;
+          // AbortError → el usuario cerró el diálogo sin compartir: salimos sin hacer nada.
+          // Cualquier otro error cae automáticamente a la Opción 2.
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════════
+         OPCIÓN 2 — Clipboard API moderna  (fallback)
+         ──────────────────────────────────────────────────────────────
+         Se usa si navigator.share no existe o lanzó un error distinto
+         a AbortError. Requiere HTTPS (Google Sites lo cumple).
+      ══════════════════════════════════════════════════════════════ */
+      try {
+        await navigator.clipboard.writeText(shareUrl); // Copia el enlace al portapapeles del usuario
+        showToast('¡Enlace copiado al portapapeles!'); // Confirma la acción con el toast
+
+      } catch { // Si la Clipboard API falla (contexto inseguro, permisos denegados, navegador antiguo)
+
+        /* ══════════════════════════════════════════════════════════════
+           OPCIÓN 3 — execCommand('copy')  (último recurso / legacy)
+           ──────────────────────────────────────────────────────────────
+           Técnica antigua pero compatible con WebViews y navegadores
+           que no soporten la Clipboard API. Crea un <input> temporal,
+           selecciona su contenido y ejecuta el comando de copia del SO.
+        ══════════════════════════════════════════════════════════════ */
+        const input = document.createElement('input'); // Crea un elemento <input> en memoria (aún no visible)
+        input.value = shareUrl;                        // Asigna el enlace al valor del input
+        document.body.appendChild(input);              // Inserta el input en el DOM (necesario para poder seleccionarlo)
+        input.select();                                // Selecciona todo el texto del input
+        document.execCommand('copy');                  // Ejecuta el copiado al portapapeles usando la API legacy
+        document.body.removeChild(input);              // Elimina el input del DOM para no dejar rastro
+        showToast('¡Enlace copiado al portapapeles!'); // Muestra el toast de confirmación
+      }
+
+    }); // Cierra el addEventListener
+
+  </script> <!-- Cierra el bloque JavaScript -->
+
+</body> <!-- Cierra el cuerpo de la página -->
+</html> <!-- Cierra el documento HTML -->
